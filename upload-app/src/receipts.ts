@@ -23,7 +23,7 @@ export function queuePath () {
 
 /** Publish once per completed stream, before even a repeated last chunk can report success. */
 export function recordUpload (file: Admitted, result: ForwardResult): ForwardResult {
-  if (!result.ok || process.env.IPP_TAG_QUEUE === undefined) return result
+  if (!result.ok || result.recorded || process.env.IPP_TAG_QUEUE === undefined) return result
   try {
     if (!result.id || !file.link.id || !file.uploader) throw new Error('Missing attribution data')
     const receipt: Receipt = {

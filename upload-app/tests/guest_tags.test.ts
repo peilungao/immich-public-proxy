@@ -37,6 +37,13 @@ describe('guest uploads', () => {
     expect(res.status).toHaveBeenCalledWith(400)
   })
 
+  it('does not duplicate an attribution already recorded by Immich', () => {
+    const { file } = admit('王五')
+    const result = { ok: true, status: 'created', id, bytes: 12, recorded: true } as const
+    expect(recordUpload(file!, result)).toBe(result)
+    expect(readdirSync(dir)).toEqual([])
+  })
+
   it('preserves the filename and tags a duplicate by the actual form name', async () => {
     const { file } = admit(' 李 四 ')
     expect(file?.filename).toBe('ipp_upload_张三,照片 1.JPG')

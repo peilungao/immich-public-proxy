@@ -170,7 +170,7 @@ export function createUploadAdmission (): Admit {
 /** What `forward.ts` is told about an admitted upload whose bytes come from `body`. */
 export function incomingUpload (admitted: Admitted, body: Readable): IncomingUpload {
   const { filename, mimeType, fileCreatedAt, fileModifiedAt, size } = admitted
-  return { filename, mimeType, fileCreatedAt, fileModifiedAt, body, maxBytes: size }
+  return { filename, mimeType, fileCreatedAt, fileModifiedAt, body, maxBytes: size, uploader: admitted.uploader }
 }
 
 /** Answer the visitor with Immich's result, and notify the owner of a stored file. */

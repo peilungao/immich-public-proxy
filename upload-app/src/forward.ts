@@ -9,6 +9,7 @@ import { UploadPermit, assertPermit } from './gate'
  * type with no parameters.
  */
 export interface IncomingUpload {
+  uploader?: string
   filename: string
   mimeType: string
   fileCreatedAt: string
@@ -20,7 +21,7 @@ export interface IncomingUpload {
 }
 
 export type ForwardResult =
-  | { ok: true, status: 'created' | 'duplicate', id: string, bytes: number }
+  | { ok: true, status: 'created' | 'duplicate', id: string, bytes: number, recorded?: boolean }
   | { ok: false, status: number, reason: string }
 
 export const NOT_ACCEPTING_UPLOADS = 'This share does not accept uploads'
@@ -98,6 +99,7 @@ export async function forwardUpload (permit: UploadPermit, upload: IncomingUploa
     res = await fetch(url, streamingRequestInit({
       method: 'POST',
       headers: {
+        ...(upload.uploader ? { 'X-Immich-Guest-Name': encodeURIComponent(upload.uploader) } : {}),
         'Content-Type': 'multipart/form-data; boundary=' + boundary,
         ...(await authHeaders(permit.keyType, permit.key, permit.password))
       },
@@ -113,7 +115,10 @@ export async function forwardUpload (permit: UploadPermit, upload: IncomingUploa
 
   const body = await res.json().catch(() => null) as { id?: string, status?: string, message?: string } | null
   const result = replyForImmichStatus(res.status, body)
-  if (result.ok) return { ...result, bytes: counter.bytes }
+  if (result.ok) {
+    const recorded = res.headers.get('X-Immich-Guest-Recorded') === '1'
+    return { ...result, bytes: counter.bytes, ...(recorded && { recorded }) }
+  }
   log.warn('Immich refused upload ' + upload.filename + ' with status ' + res.status +
     (body?.message ? ': ' + body.message : ''))
   return result
