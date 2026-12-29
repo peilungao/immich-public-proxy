@@ -28,7 +28,11 @@ tag.asset. Never provide this key to the gallery or uploader.
 
 Enable uploads on an Immich link and replace its origin with the proxy
 origin. Keep the full path. A visitor must enter a name before picking
-files. Names are self-reported. Native Immich links bypass this policy.
+files. Names are self-reported. The paired Immich fork also enforces names
+on native links.
+It acknowledges receipt with X-Immich-Guest-Recorded so the proxy skips
+a second queue write. IPP forwards a name for private tagging. Its upload
+form makes no photographer claim.
 
 ### Verify operation
 

@@ -43,8 +43,9 @@ See [Usage](Usage) for the separate processes and shared volume.
 
 ## 7. Security
 
-Guest names are claims. Only the worker holds an API key. A share key
-still works against any separately reachable native Immich endpoint.
+Guest names are claims. Only the worker holds an API key. The paired
+Immich server enforces attribution on the native endpoint. Stock servers
+do not enforce this requirement when accessed directly.
 
 ## 8. Development and testing
 
