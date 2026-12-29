@@ -8,7 +8,8 @@ import { ForwardResult, forwardUpload, IncomingUpload } from './forward'
 import { authoriseUpload, UploadPermit } from './gate'
 import { createIdleTimeoutStream, IdleTimeoutError } from './idleTimeoutStream'
 import { buildNotification, sendNotification } from './notify'
-import { formatSize, isUploadableName, isUploadableType } from './shared/upload'
+import { recordUpload, queuePath } from './receipts'
+import { guestName, formatSize, isUploadableName, isUploadableType } from './shared/upload'
 
 /*
   The visitor-facing half of the upload path: validate one request, then
@@ -84,6 +85,9 @@ export function createUploadAdmission (): Admit {
   const maxBytes = maxFileSize()
   const prefix = filenamePrefix()
   const withName = askName()
+  const queue = queuePath()
+  if (queue && !process.env.IPP_OWNER_ID) throw new Error('Guest tagging requires IPP_OWNER_ID')
+  if (queue && !withName) throw new Error('Guest tagging requires askName')
   const separator = fieldSeparator()
 
   return function admit (req, res, link, keyType, length) {
@@ -108,9 +112,19 @@ export function createUploadAdmission (): Admit {
       return
     }
 
-    // The name is the visitor's claim, kept only as part of the filename
-    const uploader = withName ? uploaderSlug(req.query.uploader) : ''
-    const filename = uploadFilename(req.query.filename, prefix, uploader, separator)
+    const name = guestName(req.query.uploader)
+    if (queue && !name) {
+      refuse(res, 400, 'A valid guest name is required')
+      return
+    }
+    if (queue && !link.id) {
+      refuse(res, 502, 'Missing share ID')
+      return
+    }
+    const uploader = queue ? name! : (withName ? uploaderSlug(req.query.uploader) : '')
+    const filename = queue
+      ? uploadFilename(req.query.filename, '', '', '')
+      : uploadFilename(req.query.filename, prefix, uploader, separator)
     if (!filename) {
       refuse(res, 400, 'Missing or unusable filename')
       return
@@ -170,7 +184,7 @@ export function finishUpload (res: Response, admitted: Admitted, result: Forward
   }
 
   const { link, filename, mimeType, uploader } = admitted
-  log('Received upload ' + filename + ' for share ' + (link.slug || link.id) + ' (Immich result: ' + result.status + ')')
+  log('Received upload ' + filename + ' for share ' + link.id + ' (Immich result: ' + result.status + ')')
   res.json({ status: result.status })
 
   // After the reply, so a slow webhook never holds up the visitor
@@ -192,6 +206,6 @@ export function createUploadReceiver (admit: Admit) {
       if (err instanceof IdleTimeoutError) log('Dropped upload ' + admitted.filename + ': too little received in ' + BODY_IDLE_MS / 1000 + ' s')
     })
     const result = await forwardUpload(admitted.permit, incomingUpload(admitted, body), abortOnClose(res))
-    finishUpload(res, admitted, result)
+    finishUpload(res, admitted, recordUpload(admitted, result))
   }
 }

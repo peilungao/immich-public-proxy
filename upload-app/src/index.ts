@@ -127,7 +127,7 @@ type ShareResolution =
 async function resolveShare (req: Request): Promise<ShareResolution> {
   const keyType = getKeyTypeFromShare(req.params.shareType)
   if (slugLinksDisabled(keyType)) return { ok: false, reason: 'Slug links are disabled in config.json' }
-  if (!isKey(req.params.key, keyType)) return { ok: false, reason: 'Invalid key for ' + req.path }
+  if (!isKey(req.params.key, keyType)) return { ok: false, reason: 'Invalid key' }
   const share = await getShare(req.params.key, keyType, req.password)
   if (!share.valid) return { ok: false, reason: 'Invalid share link' }
   if (share.passwordRequired || !share.link) return { ok: false, reason: 'Password required', passwordRequired: true }
@@ -173,7 +173,8 @@ router.get('/:shareType(share|s)/:key', decodeCookie, asyncHandler(async (req, r
       maxFileSize: maxFileSize(),
       chunkSize: chunkBytes,
       title: title(resolved.link),
-      askName: askName()
+      askName: askName(),
+      requireName: !!process.env.IPP_TAG_QUEUE
     },
     basePath: req.baseUrl,
     galleryLink: gallery && `${gallery}/${req.params.shareType}/${encodeURIComponent(key)}`,
@@ -214,7 +215,7 @@ app.use('/', router)
 */
 app.all('*', (req, res) => {
   addNoStoreHeaders(res)
-  respondToInvalidRequest(res, 404, 'Invalid route ' + req.path)
+  respondToInvalidRequest(res, 404, 'Invalid route')
 })
 
 app.use(errorHandler)

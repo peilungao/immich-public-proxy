@@ -128,7 +128,7 @@ export async function handleShareRequest (req: IncomingShareRequest, res: Respon
     await downloadAll(res, link)
   } else if (link.assets.length === 1) {
     // This is an individual item (not a gallery)
-    log('Serving link ' + req.key)
+    log('Serving link')
     const asset = link.assets[0]
     // Photos default to a direct image unless `singleImage` opts into a gallery;
     // a 360 photo always gets the gallery, as the bare image shows flat.
@@ -146,7 +146,7 @@ export async function handleShareRequest (req: IncomingShareRequest, res: Respon
     }
   } else {
     // Multiple images - render as a gallery
-    log('Serving link ' + req.key)
+    log('Serving link')
     await gallery(res, link)
   }
 }
@@ -190,7 +190,7 @@ async function fetchShareByKey (key: string, password?: string, keyType: KeyType
   // (mapAlbum still returns albumThumbnailAssetId).
   if (link.type === AlbumType.album) {
     if (!link.album?.id) {
-      log('Album share missing album id for key ' + key)
+      log('Album share missing album id')
       return {
         valid: false
       }
@@ -208,7 +208,7 @@ async function fetchShareByKey (key: string, password?: string, keyType: KeyType
 
   if (!Array.isArray(link.assets)) {
     // Defensive guard: the returned album should always(?) populate this array
-    log('Shared link ' + key + ' returned no assets array (type ' + link.type + ')')
+    log('Shared link returned no assets array (type ' + link.type + ')')
     link.assets = []
   }
   // Drop trashed and locked assets, and any Immich hasn't finished processing

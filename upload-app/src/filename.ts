@@ -78,7 +78,8 @@ export function uploadFilename (raw: unknown, prefix: string, uploader = '', sep
   if (!parts) return undefined
   const extension = parts[2]
   // The separator is removed from the visitor's name so it only ever marks a field
-  const stem = sanitize(parts[1]).replaceAll(separator, '').trim()
+  const safe = sanitize(parts[1])
+  const stem = (separator ? safe.replaceAll(separator, '') : safe).trim()
   // An empty stem is a dotfile; a leading dot is a traversal remnant.
   if (!stem || stem.startsWith('.')) return undefined
 

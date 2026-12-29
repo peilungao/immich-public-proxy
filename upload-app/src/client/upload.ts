@@ -8,7 +8,7 @@
 // to the request body.
 
 import { createLimiter } from '../shared/limiter.js'
-import { fileType, formatSize, isUploadableName, isUploadableType } from '../shared/upload.js'
+import { guestName, fileType, formatSize, isUploadableName, isUploadableType } from '../shared/upload.js'
 import type { ChunkedOffsetResponse, ChunkedStartResponse, UploadErrorResponse, UploadPageConfig, UploadResponse } from '../shared/upload.js'
 import {
   ICON_ALERT_CIRCLE,
@@ -49,6 +49,7 @@ const STATE_ICONS: Record<RowState, string> = {
 }
 
 interface UploadRow {
+  uploader?: string
   file: File
   type: string
   li: HTMLLIElement
@@ -170,7 +171,7 @@ function addRow (file: File, type: string): UploadRow {
   li.appendChild(line)
   listEl.appendChild(li)
 
-  const row: UploadRow = { file, type, li, icon, action, cancelled: false, batch }
+  const row: UploadRow = { file, type, li, icon, action, uploader: nameEl?.value.trim(), cancelled: false, batch }
   setState(row, 'pending')
   setAction(row, 'cancel')
   action.addEventListener('click', () => {
@@ -323,9 +324,7 @@ async function withRetries (row: UploadRow, send: (attemptNumber: number) => Pro
 function fileQuery (row: UploadRow): URLSearchParams {
   const timestamp = new Date(row.file.lastModified || Date.now()).toISOString()
   const query = new URLSearchParams({ filename: row.file.name, fileCreatedAt: timestamp, fileModifiedAt: timestamp })
-  // Read when the file is sent, so a name typed after choosing the files still counts
-  const uploader = nameEl?.value.trim()
-  if (uploader) query.set('uploader', uploader)
+  if (row.uploader) query.set('uploader', row.uploader)
   return query
 }
 
@@ -417,8 +416,15 @@ function queue (row: UploadRow) {
 }
 
 /** Queue files. Anything the server would refuse anyway is refused here, before it costs the visitor's uplink. */
+function validName () {
+  if (!config.requireName) return true
+  if (!nameEl) throw new Error('Required guest name input missing')
+  nameEl.setCustomValidity(guestName(nameEl.value) ? '' : 'Enter your name using letters or numbers (up to 32 characters).')
+  return nameEl.reportValidity()
+}
+
 function queueFiles (files: File[]) {
-  if (!files.length) return
+  if (!files.length || !validName()) return
   startBatchIfIdle()
   panelEl.hidden = false
   for (const file of files) {
@@ -487,7 +493,7 @@ if (nameEl) {
 }
 
 const input = document.getElementById('upload-input') as HTMLInputElement
-document.getElementById('upload-choose')?.addEventListener('click', () => input.click())
+document.getElementById('upload-choose')?.addEventListener('click', () => { if (validName()) input.click() })
 input.addEventListener('change', () => {
   queueFiles(Array.from(input.files || []))
   // So picking the same file again still fires `change`

@@ -50,7 +50,7 @@ export async function fetchSharedLink (key: string, keyType: KeyType = KeyType.k
     res = await fetch(url, { headers })
   } catch (e) {
     // Immich is down or unreachable. The same answer as any other failed lookup.
-    log('Could not reach Immich at ' + apiUrl() + ' for key ' + key + ': ' + (e instanceof Error ? e.message : String(e)))
+    log('Could not reach Immich at ' + apiUrl() + ': ' + (e instanceof Error ? e.message : String(e)))
     return { valid: false }
   }
   if ((res.headers.get('Content-Type') || '').toLowerCase().includes('application/json')) {
@@ -58,11 +58,12 @@ export async function fetchSharedLink (key: string, keyType: KeyType = KeyType.k
     if (jsonBody) {
       if (res.status === 200) {
         const link = jsonBody as SharedLink
+        if (process.env.IPP_OWNER_ID && jsonBody.userId !== process.env.IPP_OWNER_ID) return { valid: false }
         link.keyType = keyType
         link.password = password
         if (link.expiresAt && dayjs(link.expiresAt) < dayjs()) {
           // This link has expired
-          log('Expired link ' + key)
+          log('Expired link')
         } else {
           return {
             valid: true,
@@ -74,7 +75,7 @@ export async function fetchSharedLink (key: string, keyType: KeyType = KeyType.k
         // Check the message to distinguish between the two cases.
         if (jsonBody?.message === 'Invalid share key' || jsonBody?.message === 'Invalid share slug') {
           // Known invalid key/slug - treat as invalid request
-          log('Invalid share key ' + key)
+          log('Invalid share key')
         } else {
           // Default: treat as password required (fail-safe)
           return {
@@ -83,15 +84,14 @@ export async function fetchSharedLink (key: string, keyType: KeyType = KeyType.k
           }
         }
       } else {
-        console.log(JSON.stringify(jsonBody))
+        log('Unexpected share response: ' + res.status)
       }
     }
   } else {
     // Otherwise return failure
-    log('Immich response ' + res.status + ' for key ' + key)
+    log('Immich response ' + res.status)
     try {
       console.log(res.headers.get('Content-Type'))
-      console.log((await res.text()).slice(0, 500))
       log('Unexpected response from Immich API at ' + apiUrl())
       log('Please make sure the IPP container is able to reach this path.')
     } catch (e) {

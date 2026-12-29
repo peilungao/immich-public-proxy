@@ -119,7 +119,7 @@ async function resolveShare (req: Request, keyType: KeyType): Promise<ShareResol
     return { ok: false, status: 404, reason: 'Slug links are disabled in config.json' }
   }
   if (!isKey(req.params.key, keyType)) {
-    return { ok: false, status: 404, reason: 'Invalid key for ' + req.path }
+    return { ok: false, status: 404, reason: 'Invalid key' }
   }
   // The password is provided from the encrypted session cookie (if set) by
   // decodeCookie. Validating the share here prevents direct URL access from
@@ -136,7 +136,7 @@ async function resolveShare (req: Request, keyType: KeyType): Promise<ShareResol
 
 async function resolveSharedAsset (req: Request, keyType: KeyType, allowMotion = false): Promise<SharedAssetResolution> {
   if (!isId(req.params.id)) {
-    return { ok: false, status: 404, reason: 'Invalid ID for ' + req.path }
+    return { ok: false, status: 404, reason: 'Invalid ID' }
   }
   const resolved = await resolveShare(req, keyType)
   if (!resolved.ok) return resolved
@@ -261,7 +261,7 @@ app.get('/share/:type(photo|video)/:key/:id/:size?', decodeCookie, asyncHandler(
   addResponseHeaders(res)
 
   if (req.params.size && !Object.values(ImageSize).includes(req.params.size as ImageSize)) {
-    respondToInvalidRequest(res, 404, 'Invalid size parameter ' + req.path)
+    respondToInvalidRequest(res, 404, 'Invalid size parameter')
     return
   }
 
@@ -337,7 +337,7 @@ if (getConfigOption('ipp.showHomePage', true)) {
   unknown path gets the same policy instead of Express's own HTML error page.
 */
 app.all('*', (req, res) => {
-  respondToInvalidRequest(res, 404, 'Invalid route ' + req.path)
+  respondToInvalidRequest(res, 404, 'Invalid route')
 })
 
 app.use(errorHandler)

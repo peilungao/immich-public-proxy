@@ -59,7 +59,7 @@ type FetchOutcome = FetchedAsset | { failure: Failure } | null
 export async function downloadAssets (res: Response, share: SharedLink, assets: Asset[]) {
   const archive = archiver('zip', { store: true })
   // Without a listener, an archiver 'error' emission would crash the process.
-  archive.on('error', e => log(`Archiver error for share ${share.key}: ${e.message}`))
+  archive.on('error', e => log(`Archiver error: ${e.message}`))
 
   const controller = new AbortController()
   let clientGone = false
@@ -107,7 +107,7 @@ export async function downloadAssets (res: Response, share: SharedLink, assets: 
   }
 
   if (clientGone) {
-    log(`Zip download for share ${share.key} cancelled by client`)
+    log('Zip download cancelled by client')
     teardownArchive(archive, res)
     return
   }
@@ -120,7 +120,7 @@ export async function downloadAssets (res: Response, share: SharedLink, assets: 
   const finished = archive.finalize().then(() => 'done' as const, () => 'error' as const)
   const outcome = await Promise.race([finished, resClosed.then(() => 'closed' as const)])
   if (outcome !== 'done') {
-    if (outcome === 'closed') log(`Zip download for share ${share.key} cancelled by client`)
+    if (outcome === 'closed') log('Zip download cancelled by client')
     // 'error' was already logged by the archiver error listener
     teardownArchive(archive, res)
   }
@@ -171,7 +171,7 @@ function describeFailure (share: SharedLink, failure: Failure): string {
   const detail = failure.status !== undefined
     ? `HTTP ${failure.status}`
     : (failure.error instanceof Error ? failure.error.message : String(failure.error))
-  return `Zip download for share ${share.key}: failed to fetch asset ${failure.asset.id} from ${failure.url} (${detail})`
+  return `Zip download: failed to fetch asset ${failure.asset.id} (${detail})`
 }
 
 function abortDownload (archive: Archiver, res: Response, share: SharedLink, failure: Failure) {

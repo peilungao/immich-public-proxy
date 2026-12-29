@@ -171,13 +171,13 @@ export const unlockHandler = asyncHandler(async (req: Request, res: Response) =>
   // Taken before the check and given back on success, so parallel guesses cannot overshoot the limit
   const attempt = unlockLimit(unlockLimitKey(req.ip, key, keyType))
   if (!attempt.ok) {
-    log('Refused an unlock for key ' + key + ': too many wrong passwords')
+    log('Refused an unlock: too many wrong passwords')
     res.set('Retry-After', String(attempt.retryAfterSeconds))
     res.status(429).send()
     return
   }
   if (slugLinksDisabled(keyType) || !(await passwordAccepted(keyType, key, password))) {
-    log('Invalid password for key ' + key)
+    log('Invalid password')
     res.status(401).send()
     return
   }
@@ -193,7 +193,7 @@ export const unlockHandler = asyncHandler(async (req: Request, res: Response) =>
  * the password page.
  */
 export function invalidPasswordResponse (req: Request, res: Response, key: string) {
-  log('Invalid password for key ' + key)
+  log('Invalid password')
   res.status(401)
   if (req.session) delete req.session[key]
 }

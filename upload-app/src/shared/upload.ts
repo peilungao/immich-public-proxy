@@ -90,6 +90,7 @@ export interface UploadPageConfig {
   title: string
   /** Whether the page has a name field, sent with each file as `uploader`. */
   askName: boolean
+  requireName: boolean
 }
 
 /** Success body of `POST <share>/upload`. */
@@ -111,4 +112,12 @@ export interface ChunkedStartResponse {
 /** Body of `PUT <share>/upload/<id>` for a chunk that is not the last, and of a 409: the offset to send next. */
 export interface ChunkedOffsetResponse {
   offset: number
+}
+
+/** Keep a display name intact while preventing tag paths and invisible names. */
+export function guestName (value: unknown): string | undefined {
+  if (typeof value !== 'string') return
+  const name = value.normalize('NFC').trim().replace(/ +/g, ' ')
+  if (name.length > 32 || !/[\p{L}\p{N}]/u.test(name)) return
+  if (/^[\p{L}\p{M}\p{N} ._'’·-]+$/u.test(name)) return name
 }

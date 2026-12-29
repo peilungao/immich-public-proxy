@@ -54,8 +54,8 @@ export function UploadPage ({ config, basePath, galleryLink, notice }: UploadPag
         <main id="upload-main">
           {config.askName && (
             <label class="upload-name">
-              <span class="upload-name-label">Your name</span>
-              <input id="upload-name" type="text" maxLength={64} autocomplete="name" placeholder="Optional"/>
+              <span class="upload-name-label">Your name{config.requireName && ' *'}</span>
+              <input id="upload-name" type="text" required={config.requireName} maxLength={config.requireName ? 32 : 64} autocomplete="name" placeholder={config.requireName ? 'Required' : 'Optional'}/>
             </label>
           )}
           <button id="upload-choose" type="button" class="upload-placeholder">
@@ -70,6 +70,7 @@ export function UploadPage ({ config, basePath, galleryLink, notice }: UploadPag
             <p id="upload-counts"></p>
             <ul id="upload-list"></ul>
           </section>
+          <a href="https://github.com/peilungao/immich-public-proxy" rel="noreferrer">Source code</a>
         </main>
         <div id="upload-drop" hidden>
           <Icon path={ICON_CLOUD_UPLOAD} class="upload-drop-icon"/>

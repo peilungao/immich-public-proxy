@@ -1,6 +1,7 @@
 import { pipeline, PassThrough, Readable } from 'stream'
 import { finished as streamEnd } from 'stream/promises'
 import crypto from 'crypto'
+import { recordUpload } from './receipts'
 import { Request, Response } from 'express-serve-static-core'
 import { KeyType, log, respondToInvalidRequest, SharedLink } from '@ipp/core'
 import { ForwardResult, forwardUpload } from './forward'
@@ -134,6 +135,7 @@ export function createChunkedUploads (opts: { chunkSize: number, idleMs?: number
         body,
         controller,
         result: forward(admitted.permit, incomingUpload(admitted, body), controller.signal)
+          .then(result => recordUpload(admitted, result))
       }
       upload.result.then(answer => {
         upload.answer = answer
